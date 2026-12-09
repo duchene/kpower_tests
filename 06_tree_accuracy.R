@@ -30,7 +30,10 @@ SCRIPT_DIR <- tryCatch(
   dirname(normalizePath(sys.frame(1)$ofile, mustWork = FALSE)),
   error = function(e) getwd()
 )
-OUT_BASE <- file.path(SCRIPT_DIR, "results")
+OUT_BASE <- local({
+  o <- Sys.getenv("KPOWER_RESULTS_DIR", "results")
+  if (startsWith(o, "/")) o else file.path(SCRIPT_DIR, o)
+})
 
 # --- TRUE tree: regenerate exactly as 01_simulate_test_data.R does ----------
 set.seed(42)
@@ -42,7 +45,8 @@ TL_true <- sum(true_tree$edge.length)
 # --- ESTIMATED trees: the single ML tree (empirical K=1) for every dataset ---
 # survey_R_linked/empirical/empirical_K1 exists for every dataset and, being a
 # K=1 fit, is the plain single ML tree (family-independent).
-search_dirs <- c("results", "old_R")
+search_dirs <- if (nzchar(Sys.getenv("KPOWER_RESULTS_DIR")))
+  Sys.getenv("KPOWER_RESULTS_DIR") else c("results", "old_R")
 est_files <- unlist(lapply(search_dirs, function(d)
   Sys.glob(file.path(SCRIPT_DIR, d, "*", "rep_*", "survey_runs",
     "survey_R_linked", "empirical", "empirical_K1", "empirical_K1.treefile"))))

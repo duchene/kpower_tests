@@ -216,12 +216,12 @@ heatmap_for_ic <- function(ic) {
   p <- ggplot(hd, aes(x = factor(seq_length), y = row_label,
                       fill = mean_success)) +
     geom_tile(colour = "white", linewidth = 0.6) +
-    geom_text(aes(label = sprintf("%.0f", 100 * mean_success),
+    geom_text(aes(label = sprintf("%.1f", mean_success),
                   colour = I(label_ink)), size = 2.4) +
     facet_wrap(~ paste("K =", true_K), ncol = 1) +
     scale_fill_gradientn(colours = SEQ_COLOURS,
                          limits = c(0, 1), breaks = seq(0, 1, 0.25),
-                         labels = label_percent(accuracy = 1),
+                         labels = label_number(accuracy = 0.01),
                          name = "Correct family & K") +
     scale_y_discrete(limits = rev) +
     guides(fill = guide_colourbar(title.position = "top", barwidth = 0.4,
@@ -241,7 +241,13 @@ heatmap_for_ic <- function(ic) {
              width = "single", height = 6.0)
 }
 
-for (ic in IC_LEVELS) heatmap_for_ic(ic)
+for (ic in IC_LEVELS) {
+  if (!any(cbi$ic == ic)) {                # e.g. summary-only runs: BIC only
+    message("  No ", ic, " calls available; skipping its heatmap")
+    next
+  }
+  heatmap_for_ic(ic)
+}
 
 # Split heatmap (BIC) ---------------------------------------------------------
 # Split into two diagnostics so it's clear WHERE power is lost:
@@ -274,7 +280,7 @@ hm$row_label <- mk_row_label(hm$true_type, hm$tag)
 # Tile ink follows the fill; grey dash for "n/a" (family never recovered, so K
 # is undefined).
 hm$txt <- ifelse(is.na(hm$value), "grey35", label_ink_for_fill(hm$value))
-hm$lab <- ifelse(is.na(hm$value), "–", sprintf("%.0f%%", 100 * hm$value))
+hm$lab <- ifelse(is.na(hm$value), "–", sprintf("%.1f", hm$value))
 
 heatmap_plot <- ggplot(hm, aes(x = factor(seq_length),
                                y = row_label, fill = value)) +
@@ -283,7 +289,7 @@ heatmap_plot <- ggplot(hm, aes(x = factor(seq_length),
   facet_grid(metric ~ paste("K =", true_K)) +
   scale_fill_gradientn(colours = SEQ_COLOURS,
                        limits = c(0, 1), breaks = seq(0, 1, 0.25),
-                       labels = label_percent(accuracy = 1),
+                       labels = label_number(accuracy = 0.01),
                        name = "P", na.value = "grey90") +
   scale_colour_identity() +
   scale_y_discrete(limits = rev) +

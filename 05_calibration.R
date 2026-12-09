@@ -35,7 +35,10 @@ SCRIPT_DIR <- tryCatch(
   dirname(normalizePath(sys.frame(1)$ofile, mustWork = FALSE)),
   error = function(e) getwd()
 )
-OUT_BASE    <- file.path(SCRIPT_DIR, "results")
+OUT_BASE    <- local({
+  o <- Sys.getenv("KPOWER_RESULTS_DIR", "results")
+  if (startsWith(o, "/")) o else file.path(SCRIPT_DIR, o)
+})
 SUMMARY_CSV <- file.path(OUT_BASE, "summary.csv")
 CRIT        <- "BIC"
 

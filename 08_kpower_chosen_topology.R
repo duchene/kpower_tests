@@ -16,14 +16,17 @@ suppressMessages({library(ape); library(phangorn); library(ggplot2)})
 SCRIPT_DIR <- tryCatch(
   dirname(normalizePath(sys.frame(1)$ofile, mustWork = FALSE)),
   error = function(e) getwd())
-OUT_BASE <- file.path(SCRIPT_DIR, "results")
+OUT_BASE <- local({
+  o <- Sys.getenv("KPOWER_RESULTS_DIR", "results")
+  if (startsWith(o, "/")) o else file.path(SCRIPT_DIR, o)
+})
 
 set.seed(42)
 tt <- rtree(20, rooted = FALSE)
 rtt <- dist.nodes(tt)[Ntip(tt) + 1, seq_len(Ntip(tt))]
 tt$edge.length <- tt$edge.length * (0.45 / mean(rtt))
 
-meta <- read.csv(file.path(OUT_BASE, "summary.csv.bak"), stringsAsFactors = FALSE)
+meta <- read.csv(file.path(OUT_BASE, "summary.csv"), stringsAsFactors = FALSE)
 
 chosen_treefile <- function(base_dir, scn, rep, fam, K) {
   rd  <- file.path(base_dir, scn, sprintf("rep_%02d", rep), "survey_runs")
@@ -31,7 +34,12 @@ chosen_treefile <- function(base_dir, scn, rep, fam, K) {
   switch(fam,
     "+R" = file.path(rd, "survey_R_linked", "empirical", lab, paste0(lab, ".treefile")),
     "+H" = file.path(rd, "survey_H_linked", "empirical", lab, paste0(lab, ".treefile")),
-    "+T" = file.path(rd, "survey_T_linked", "mast_empirical", lab, paste0(lab, ".treefile")),
+    "+T" = {                     # mast_empirical/ in older kpower, mast_fits/ now
+      cand <- file.path(rd, "survey_T_linked", c("mast_fits", "mast_empirical"),
+                        lab, paste0(lab, ".treefile"))
+      hit  <- cand[file.exists(cand)]
+      if (length(hit)) hit[1] else cand[1]
+    },
     NA_character_)
 }
 
@@ -46,8 +54,10 @@ mean_nrf <- function(path) {
 }
 
 meta <- meta[meta$true_type %in% c("+R", "+H"), ]        # single-true-topology only
-meta$base_dir <- ifelse(startsWith(meta$scenario, "R_"),
-                        file.path(SCRIPT_DIR, "old_R"), OUT_BASE)
+# Default results/ keeps +R runs under old_R/; an explicit KPOWER_RESULTS_DIR
+# holds every family.
+meta$base_dir <- if (nzchar(Sys.getenv("KPOWER_RESULTS_DIR"))) OUT_BASE else
+  ifelse(startsWith(meta$scenario, "R_"), file.path(SCRIPT_DIR, "old_R"), OUT_BASE)
 meta$path <- mapply(chosen_treefile, meta$base_dir, meta$scenario, meta$rep,
                     meta$best_mix_type, meta$best_K)
 meta$nrf  <- vapply(meta$path, mean_nrf, numeric(1))

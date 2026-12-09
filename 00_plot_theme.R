@@ -60,9 +60,25 @@ fig_width <- function(w) if (is.character(w)) unname(FIG_WIDTH[[w]]) else w
 # --- Theme ------------------------------------------------------------------
 # Sized for final print size: no post-hoc scaling, so 8 pt here is 8 pt on the
 # page. Recessive grid, no panel border, no grey strip boxes.
+# --- Journal requirements (Systematic Biology / OUP) -------------------------
+# Common sans-serif only (Helvetica / Arial), and line strokes >= 0.5 pt with
+# 1 pt recommended. ggplot linewidth is not in points: one unit draws .pt
+# lwd, and one lwd is 1/96 in (~0.75 pt), so pt_lw() converts.
+FIG_FONT <- Sys.getenv("KPOWER_FIG_FONT", "Arial")
+pt_lw    <- function(pt) pt / (ggplot2::.pt * 72.27 / 96)
+LW_AXIS  <- pt_lw(1.0)    # axis lines, ticks, reference lines
+LW_GRID  <- pt_lw(0.5)    # background grid: the journal minimum, kept light
+update_geom_defaults("text",  list(family = FIG_FONT))
+update_geom_defaults("label", list(family = FIG_FONT))
+# Plotmath symbols (the Delta in axis titles) come from the device's symbol
+# font, not the text family, so the cairo devices are given Arial for it too.
+FIG_SYMBOL <- grDevices::cairoSymbolFont(FIG_FONT, usePUA = FALSE)
+fig_cairo_pdf <- function(...) grDevices::cairo_pdf(..., symbolfamily = FIG_SYMBOL)
+fig_svg       <- function(...) grDevices::svg(..., symbolfamily = FIG_SYMBOL)
+
 theme_kpower <- function(base_size = 8, grid = c("y", "both", "none")) {
   grid <- match.arg(grid)
-  th <- theme_minimal(base_size = base_size) +
+  th <- theme_minimal(base_size = base_size, base_family = FIG_FONT) +
     theme(
       text             = element_text(colour = INK[["primary"]]),
       plot.title       = element_text(size = base_size + 1, face = "bold",
@@ -76,10 +92,10 @@ theme_kpower <- function(base_size = 8, grid = c("y", "both", "none")) {
                                       colour = INK[["secondary"]]),
       axis.text        = element_text(size = base_size - 1,
                                       colour = INK[["secondary"]]),
-      axis.ticks       = element_line(colour = INK[["grid"]], linewidth = 0.3),
+      axis.ticks       = element_line(colour = INK[["grid"]], linewidth = LW_AXIS),
       axis.ticks.length = unit(2, "pt"),
       panel.grid.minor = element_blank(),
-      panel.grid.major = element_line(colour = INK[["grid"]], linewidth = 0.3),
+      panel.grid.major = element_line(colour = INK[["grid"]], linewidth = LW_GRID),
       panel.spacing    = unit(7, "pt"),
       strip.text       = element_text(size = base_size, face = "bold",
                                       colour = INK[["primary"]],
@@ -101,15 +117,14 @@ theme_kpower <- function(base_size = 8, grid = c("y", "both", "none")) {
 
 # --- Shared scales ----------------------------------------------------------
 scale_x_length <- function(...) {
-  scale_x_log10(breaks = c(100, 300, 1000, 3000, 6000),
-                labels = c("100", "300", "1000", "3000", "6000"), ...)
+  scale_x_log10(breaks = c(100, 300, 1000, 3000, 6000, 9000),
+                labels = c("100", "300", "1000", "3000", "6000", "9000"), ...)
 }
 
-# Proportions are labelled as percentages: readers compare percentages faster
-# than they compare 0.25 / 0.50 / 0.75.
+# Proportions are labelled on the 0-1 scale (kpower power is a proportion).
 scale_y_prop <- function(limits = c(0, 1), breaks = seq(0, 1, 0.25), ...) {
   scale_y_continuous(limits = limits, breaks = breaks,
-                     labels = label_percent(accuracy = 1), expand = c(0.01, 0),
+                     labels = label_number(accuracy = 0.01), expand = c(0.01, 0),
                      ...)
 }
 
@@ -138,10 +153,10 @@ FIG_PNG_DPI <- as.numeric(Sys.getenv("KPOWER_FIG_DPI", "600"))
 save_fig <- function(p, path, width = "single", height = 3.0) {
   w <- fig_width(width)
   ggsave(path, p, width = w, height = height, units = "in",
-         device = grDevices::cairo_pdf)
+         device = fig_cairo_pdf)
   # svglite is not installed here; grDevices::svg() is the cairo SVG device.
   ggsave(sub("\\.pdf$", ".svg", path), p, width = w, height = height,
-         units = "in", device = grDevices::svg, bg = "white")
+         units = "in", device = fig_svg, bg = "white")
   ggsave(sub("\\.pdf$", ".png", path), p, width = w, height = height,
          units = "in", dpi = FIG_PNG_DPI, bg = "white")
   message("  ", sub("\\.pdf$", ".{pdf,svg,png}", basename(path)),
@@ -152,7 +167,7 @@ save_fig <- function(p, path, width = "single", height = 3.0) {
 # Multi-page diagnostic atlases (05, 06). These stay PDF-only: SVG and PNG are
 # one image per file, so there is no multi-page equivalent to export.
 open_atlas <- function(path, width = 6.5, height = 4.5) {
-  grDevices::cairo_pdf(path, width = width, height = height, onefile = TRUE)
+  fig_cairo_pdf(path, width = width, height = height, onefile = TRUE)
 }
 
 # Readable label colour for a filled tile: take whichever of white and the
