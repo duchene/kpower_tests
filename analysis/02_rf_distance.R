@@ -14,8 +14,7 @@
 #             (survey_<fam>_linked/empirical/empirical_K<K_best>), with K_best
 #             from summary.csv, against the true tree. This is the +R/+H value
 #             plotted in the heatmaps (04). NA for +T, where rf is already a
-#             mixture-fit tree, and for the 80 reps whose per-K treefiles were
-#             not kept (+R/+H at L = 9000, reps 1-10).
+#             mixture-fit tree.
 #   tl_ratio  estimated / true total tree length of the K = 1 ML tree (every
 #             family keeps the base tree's total length, so the base length is
 #             the true value for all scenarios).
