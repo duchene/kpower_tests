@@ -1,24 +1,30 @@
-# Simulated data and results (large, regenerable)
-alignments/
-results/
-results_*/
-run_log.txt
-run.log
-*.log
+# Raw results: too large for git, deposited separately (README.md, "Raw results")
+/simulation/results
+/empirical/run/results
+/empirical/run/logs/
 
-# R artifacts
+# Raw sequence sets and alignment-preparation intermediates (empirical/README.md)
+/empirical/prep/raw/
+/empirical/prep/work/
+
+# Rewritten on every run
+/analysis/cache/
+/analysis/logs/
+/figures/*.svg
+!/figures/fig1_model_families.svg
+Rplots.pdf
+
+# Manuscript drafts
+/tables/*.tex
+
+# R
 .Rhistory
 .RData
 .Rproj.user/
 *.Rproj
 
-# Editor backups
+# Editors and OS
 *~
 *.swp
-
-# macOS
 .DS_Store
-
-# Claude notes (local working notes, not part of the project)
-CLAUDE.md
-old_R/
+/zenodo/archives/

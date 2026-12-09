@@ -1,207 +1,217 @@
-# kpower validation tests
+# kpower_tests
 
-Simulation-based validation suite for
-[kpower](https://github.com/duchene/kpower), an R package for assessing
-the statistical power of mixture-model selection in phylogenetics.
+Simulation study and empirical analyses for
 
-## Overview
+> **Assessing Statistical Power in Phylogenetic Mixture Model Choice with kpower**
 
-This repository holds two complementary analyses:
+[kpower](https://github.com/duchene/kpower) asks whether an alignment holds
+enough signal to choose the number of classes *K* of a phylogenetic mixture
+model. It fits *K* = 1 … *K*<sub>max</sub> with IQ-TREE, selects *K*<sub>best</sub>
+by an information criterion, simulates *B* alignments from the
+*K*<sub>best</sub> model, refits every *K* to each of them, and reports the
+proportion that select *K*<sub>best</sub> again (the **power**). Three model
+families are covered: FreeRate (+R, rate classes), GHOST (+H, branch-length
+classes) and MAST (+T, tree classes).
 
-### 1. Simulation-based validation (TESTS_BRIEF.md, scripts 01–10)
+This repository records what was done to test the method and to apply it to
+four data sets, and holds everything needed to redraw the figures and tables of
+the paper.
 
-These tests simulate sequence alignments under known mixture models
-(FreeRate +R, GHOST +H, MAST +T) with controlled parameters, then run
-`kpower_survey()` to check whether the correct model family and number
-of mixture classes (K) are recovered.
+## What was done
 
-The test suite is designed to:
+**Simulation study.** Alignments were simulated on one 20-taxon tree under a
+known mixture model: 3 families (+R, +H, +T) × *K* = 2 or 3 × well-separated
+(`sep`) or similar (`close`) classes = 12 scenarios, at 6 alignment lengths
+(100, 300, 1,000, 3,000, 6,000 and 9,000 sites), 100 replicate alignments each:
+**7,200 alignments**. Each one was analysed with `kpower_survey()`: all three
+families, *K* = 1–5, BIC, *B* = 100 bootstrap replicates per family. We then
+asked how often model selection recovered the simulation model, how accurate
+the estimated tree was, and what power kpower reported.
+Details: [simulation/README.md](simulation/README.md).
 
-1. **Verify family identification** -- does `kpower_survey()` select the
-   model family that generated the data?
-2. **Verify K recovery** -- does it recover the true number of mixture
-   categories?
-3. **Characterise power boundaries** -- how do alignment length, class
-   separation, and topological divergence affect detection?
-4. **Catch regressions** -- confirm that bug fixes in kpower's MAST
-   bootstrap pipeline remain functional.
+**Empirical data.** The same survey (*K* = 1–8, *B* = 100, full tree search)
+was run on four alignments: ruminant mitogenomes, hepatitis B virus (HBV),
+*Orthoebolavirus*, and *Orthomarburgvirus* with Měnglà and Dehong viruses. For
+HBV and Marburg the inferred classes were mapped onto the genome.
+Details: [empirical/README.md](empirical/README.md).
 
-### 2. Empirical analysis on real filovirus genomes (FILOVIRUS_ANALYSIS.md, `filovirus_*` scripts)
+## Layout
 
-Real-world application of kpower to NCBI filovirus genomic data. Demonstrates
-the power assessment framework on two genera-restricted alignments, addressing
-the key finding: **BIC selected a model family, but the data lack the signal to
-reliably recover that choice** (Susko et al. 2023 applies here). Results include:
+| folder | contents |
+|---|---|
+| [simulation/](simulation/) | how the alignments were simulated and the 7,200 surveys run |
+| [empirical/](empirical/) | alignment preparation, the four surveys, gene annotation |
+| [analysis/](analysis/) | numbered scripts: raw results → `data/` → `figures/` and `tables/` |
+| [data/](data/) | the small tables and survey objects every figure and table is made from |
+| [figures/](figures/) | the figures (PDF and PNG) |
+| [tables/](tables/) | the tables (CSV) |
+| [zenodo/](zenodo/) | scripts that pack and unpack the raw results |
 
-- **Ebola (27 taxa):** FreeRate K=3 wins; BIC recovers it 95% of the time; GHOST
-  K=3 only 53%. Power asymmetry for heterotachy-like signals.
-- **Marburg (16 taxa):** MAST K=3 wins; BIC's margin over FreeRate K=3 is only 5.0
-  units; FreeRate power is 1% (data lack the signal). Canonical example of weak
-  signal despite model selection.
+The raw output of the surveys is too large for git and is archived on Zenodo
+(see [Raw results](#raw-results)). Everything in `data/` is derived from it by
+the scripts here.
 
-See [FILOVIRUS_ANALYSIS.md](FILOVIRUS_ANALYSIS.md) for full results, caveats, and
-how to reproduce the analysis.
+## Figures and tables
 
-## Quick start
+Figure numbers are those of the December 2026 draft of the paper.
 
-### Prerequisites
+| paper | file in `figures/` | made by | from |
+|---|---|---|---|
+| Fig. 1 | `fig1_model_families` | drawn by hand; the SVG is the source | – |
+| Fig. 2 | `abc_heatmaps` | `analysis/04` | `data/simulation/` |
+| Fig. 3 | `power_vs_evidence_runnerup_by_Kbest_split_trueK` | `analysis/06` | `data/simulation/` |
+| Fig. 4 | `ic_rank_vs_K_combined_BIC_manuscript` | `analysis/07` | `data/empirical/*_survey.rds` |
+| Fig. 5 | `gene_map_hbv_marburg_ml_T` | `analysis/08`, `09` | `data/empirical/` |
+| Supplement | `ic_heatmaps` (recovery under BIC, AIC, AICc) | `analysis/05` | `data/simulation/` |
+| Supplement | `abc_heatmaps_median` (median power) | `analysis/04` | `data/simulation/` |
+| Supplement | `ic_rank_vs_K_combined_AIC_manuscript_selection` | `analysis/07` | `data/empirical/*_survey.rds` |
+| Supplement | `gene_map_hbv_marburg_ml_mixtures` (+T, +H and +R classes) | `analysis/08`, `09` | `data/empirical/` |
 
-- R (>= 4.0) with packages: `kpower`, `ape`, `phangorn`, `processx`,
-  `ggplot2`
-- [IQ-TREE 3](http://www.iqtree.org/) (tested with 3.0.1)
+Other versions of the same figures are kept alongside:
 
-### Running
+- `power_vs_evidence_highlight_inferred_family`,
+  `power_vs_evidence_runnerup_by_Kbest_split_trueK_family`: Fig. 3 by family.
+- `ic_rank_vs_K_combined_<BIC|AIC|AICc>` (one wide row) and `…_manuscript`
+  (2 × 2); `…_AIC_selection` and `…_AIC_manuscript_selection` show model
+  selection only. Use the `_selection` versions for AIC: the bootstrap
+  replicates were simulated from the BIC-selected model, so they do not describe
+  a model that AIC selects differently.
+- `gene_map_hbv_marburg_ml` (maps only), `…_T`, `…_mixtures`, and the same three
+  with `_nosmooth` (per-site class posteriors without the sliding window).
+
+| table in `tables/` | contents | made by |
+|---|---|---|
+| `simulation_results.csv` | per scenario × length: tree accuracy, recovery under BIC/AIC/AICc, mean and median power | `analysis/10` |
+| `empirical_results.csv` | per data set × family: *K*<sub>best</sub>, fit, rank, power | `analysis/10` |
+| `data_sources.csv` | origin and curation of the four alignments | `analysis/10` |
+| `hbv_raw_accessions.csv`, `filovirus_raw_accessions.csv` | every sequence the curation started from, and whether it is in the final alignment | `analysis/10` |
+
+## Reproducing
+
+### 1. Figures and tables from this repository (a few minutes)
 
 ```bash
-# 1. Simulate all test alignments (~1 min)
-Rscript 01_simulate_test_data.R
-
-# 2. Run kpower_survey on each alignment (~2-3 hours)
-Rscript 02_run_kpower_tests.R
-
-# 3-6. Build figures from results/ (fast; cache-backed)
-Rscript 03_plot_power.R       # recovery heatmaps (AIC/AICc/BIC) + power line/per-rep plots
-Rscript 04_selection_plot.R   # per-bootstrap family-selection plots
-Rscript 09_tree_metrics.R     # stemminess & root-to-tip CoV, empirical vs reps across K
-Rscript 10_ic_profiles.R      # IC-through-K overlays (AIC/AICc/BIC), empirical vs reps
+analysis/run_all.sh
 ```
 
-Results are written to `results/summary.csv` and per-scenario RDS/PDF
-files in `results/<scenario>/`. Scripts `03`, `09` and `10` each cache their
-extracted data to a CSV under `results/` (`correct_by_ic.csv`,
-`tree_metrics.csv`, `ic_tables.csv`) and skip the rescan on re-run;
-set the matching `REBUILD_*=1` env var to force one.
+Needs R (we used 4.5.1) with `ggplot2`, `scales`, `gtable`, `viridisLite` and
+the Arial font. This redraws every figure in `figures/` and rewrites `tables/`
+from the files in `data/`. Steps can be run singly, e.g.
+`Rscript analysis/04_abc_heatmaps.R`; each script's header says what it reads
+and writes. A rerun reproduces the PNG files and tables exactly; the PDF files
+show as changed in git only because they embed their creation date.
 
-## Test design
+### 2. The derived tables from the raw results (about an hour)
 
-**48 scenarios** = 3 model families x 2 values of K (2 and 4) x 2 signal
-strengths ("sep" and "close") x 4 alignment lengths (100, 300, 1000,
-3000 sites):
+```bash
+zenodo/unpack.sh <folder with the downloaded archives>
+analysis/run_all.sh extract          # steps 01-03, then the figures and tables
+empirical/collect_results.sh         # refreshes data/empirical/
+```
 
-| Family | Scenarios | Signal |
+Also needs `ape` and `phangorn`. Steps 01–03 read the 7,200
+`survey_result.rds` files and rewrite `data/simulation/*.csv`.
+
+### 3. From scratch
+
+The 7,200 simulation surveys took 32,700 hours of wall time in total, each on
+5–10 cores of a cluster; the twelve empirical surveys (data set × family) took
+between 20 minutes and 18 hours each. [simulation/README.md](simulation/README.md) and
+[empirical/README.md](empirical/README.md) describe how they were run.
+
+## Analysis steps
+
+| step | script | does |
 |---|---|---|
-| **+R** (FreeRate) | 20 (K=2 and K=4) | Rate categories with known proportions |
-| **+H** (GHOST) | 20 (K=2 and K=4) | Per-branch lognormal heterotachy |
-| **+T** (MAST) | 20 (K=2 and K=4) | Distinct topologies via NNI perturbation |
+| 01 | `01_recovery_by_ic.R` | for each alignment and criterion (BIC, AIC, AICc): was the simulation family and *K* selected? → `correct_by_ic.csv` |
+| 02 | `02_rf_distance.R` | Robinson–Foulds distance of the estimated tree to the true tree → `rf_dist.csv` |
+| 03 | `03_reported_power.R` | the power kpower reported for the selected model, and the BIC support for it → `max_power.csv`, `power_vs_evidence.csv` |
+| 04 | `04_abc_heatmaps.R` | tree accuracy, recovery and power heatmaps |
+| 05 | `05_ic_heatmaps.R` | recovery heatmaps for BIC, AIC and AICc |
+| 06 | `06_power_vs_evidence.R` | power against BIC support for *K*<sub>best</sub> |
+| 07 | `07_empirical_ic_rank.R` | empirical IC profiles and model ranks |
+| 08 | `08_gene_map.R` | per-site class posteriors and gene map for HBV or Marburg |
+| 09 | `09_gene_map_combined.R` | the two gene maps in one figure |
+| 10 | `10_summary_tables.R` | the tables |
 
-**Shared parameters:**
-- 20 taxa, random tree scaled to mean root-to-tip = 0.45 subs/site
-  (Duchene et al. 2017, Syst Biol 66:769-785)
-- GTR model with strong transition bias (A-C=5, A-G=1, ...)
-- B = 20 bootstrap replicates per family (low, for speed)
-- K_MAX = 5
+`00_paths.R` holds the folder locations and `00_plot_theme.R` the shared
+figure style.
 
-See [TESTS_BRIEF.md](TESTS_BRIEF.md) for full scenario details,
-parameter tables, results, and discussion.
+## Data files
 
-## Current results
+`data/simulation/` — one row per simulated alignment unless stated.
+Common columns: `scenario` (`<family>_K<K>_<sep|close>_L<length>`), `rep`
+(1–100), `true_type`, `true_K`, `tag` (`sep`/`close`), `seq_length`.
 
-> Note: the numbers below are from the earlier 5-length grid (max
-> L=6000, 60 scenarios). The suite now runs 4 lengths (max L=3000, 48
-> scenarios); rerun `02`-`04` to regenerate. The L=6000 column will
-> disappear and the per-family tallies drop from /20 to /16.
+| file | columns |
+|---|---|
+| `summary.csv` | written by the survey jobs. `best_mix_type`, `best_K`, `best_BIC`: the family and *K* with the lowest BIC overall; `correct_family`, `correct_K`; `<R\|H\|T>_K`, `<R\|H\|T>_BIC`: *K*<sub>best</sub> within each family and its BIC; `<R\|H\|T>_Kmaxeff`: the largest *K* evaluated (below 5 for +T when fewer candidate trees were usable); `_ceiling`: *K*<sub>best</sub> equals such a reduced maximum; `T_rep_dropped`, `T_rep_below_Kb`: MAST candidate trees dropped per bootstrap replicate, and the fraction of replicates left with fewer usable trees than *K*<sub>best</sub>; `elapsed_sec`. **`power_AIC`, `power_AICc` and `power_BIC` are not used in the paper**: they compare ICs across families whose bootstrap replicates are different alignments. |
+| `correct_by_ic.csv` | three rows per alignment (`ic` = AIC, AICc, BIC): `correct_family`, `correct_K`, `success` (both) |
+| `rf_dist.csv` | `rf`: RF distance of the *K* = 1 tree (+R, +H) or of the top-weighted MAST tree to its nearest true class tree (+T); `rf_sel`: RF distance of the tree from the BIC-selected fit (+R, +H); `tl_ratio`: estimated / true tree length. Maximum RF is 34. |
+| `max_power.csv` | `chosen_type`, `K_best`: the model kpower selected; `power`: its power under BIC; `max_power`: power = 1 |
+| `power_vs_evidence.csv` | as `max_power.csv`, plus `dBIC` (support for the last class added), `runnerup_K` and `dBIC_runnerup` (BIC of the second-best *K* minus BIC of *K*<sub>best</sub>) |
 
-Family correct: **32/60 (53%)** | K correct: **20/60 (33%)**
+`data/empirical/`
 
-By family (family-correct / K-correct out of 20 each):
+| file | contents |
+|---|---|
+| `<dataset>_survey.rds` | the `kpower_survey()` result for `rum`, `hbv`, `ebola`, `marburg`: per family the IC table of the empirical fits (`$families[["+R"]]$empirical`), the IC table of every bootstrap refit (`$sim_ic`), and *K*<sub>best</sub> and power under each criterion (`$power_all`) |
+| `comparison_all.csv` | one row per data set × family |
+| `hbv/`, `marburg/` | the IQ-TREE files of the *K*<sub>best</sub> fits that the gene maps read, in the folder layout of the run |
+| `annotation/` | gene coordinates on alignment columns (`empirical/annotation/`) |
+| `gene_map/<dataset>/` | `site_classes.csv`: per-site +T class posteriors and calls; `mast_windows.csv`: the alignment windows and their tree class; `R<K>.siteprob`: +R site posteriors |
 
-| Family | Family correct | K correct | Notes |
-|---|---|---|---|
-| **+R** | 19/20 (95%) | 10/20 | Family almost always right; K caps at 3 for true K=4 |
-| **+H** | 9/20 (45%) | 7/20 | Detected only for "sep" at L>=300 |
-| **+T** | 4/20 (20%) | 3/20 | Rarely detected, but rock-solid when it is (power ~0.95) |
+## Software
 
-Detection is driven by both signal strength and length. Family-correct
-rate by length: 25% (L=100), 50% (300), 50% (1000), 75% (3000), 67%
-(6000). By signal: 73% for "sep" vs 33% for "close".
+| | simulation study | empirical data |
+|---|---|---|
+| IQ-TREE | 3.1.4 | 3.1.4 |
+| kpower | commit [`7da30a7`](https://github.com/duchene/kpower/commit/7da30a7) | commit [`8d1c034`](https://github.com/duchene/kpower/commit/8d1c034), the first with the three settings below |
+| *K* | 1–5 | 1–8 |
+| bootstrap replicates *B* | 100 per family | 100 per family |
+| tree search per fit | IQ-TREE `--fast` | full search |
+| base model | GTR | GTR |
+| base frequencies | +R, +H: empirical (`GTR+F`); +T: maximum likelihood (`GTR+FO`) | maximum likelihood (`GTR+FO`) in every family |
+| IQ-TREE seed per fit | not set | set from seed 123 |
+| +T rate model | `+R4` | `+R4` |
 
-Short alignments (L=100) lack power across the board. "Close" scenarios
-(subtle class differences) are mostly undetected -- as expected for a
-power tool -- with one striking exception: +T close (RF=2) reaches 90%
-power at L=6000, showing even a tiny topological split is recoverable
-given enough data.
+Two differences between the runs matter when comparing them. kpower `7da30a7`
+gave +R and +H fits IQ-TREE's default empirical base frequencies but +T fits
+optimised ones; later commits optimise them in every family. And the empirical
+surveys searched tree space fully, where the simulation study used `--fast`
+to keep 7,200 surveys affordable.
 
-See `results/power_heatmap_{AIC,AICc,BIC}.pdf` for the full power grid
-under each information criterion, `results/selection_K{2,4}.pdf` for
-per-bootstrap family selection, `results/ic_profiles_{AIC,AICc,BIC}.pdf`
-for IC-through-K profiles (empirical vs bootstrap reps), and
-`results/{stemminess,rrt_cov}.pdf` for tree-shape metrics across K.
+Simulation alignments: IQ-TREE AliSim, with the per-replicate parameters in
+[simulation/scenarios.csv](simulation/scenarios.csv). Figures were drawn in R
+4.5.1 with ggplot2 4.0.3, `ape` 5.8.1 and `phangorn` 2.12.1; gene coordinates
+were mapped with MAFFT 7.526.
 
-## Bugs found and fixed
+## Reading the power values
 
-These tests identified two bugs in kpower that broke the MAST (+T)
-bootstrap pipeline:
+- Power is **within family**: the fraction of bootstrap replicates, simulated
+  from one family's *K*<sub>best</sub> model, in which that family's refits select
+  *K*<sub>best</sub> again. It does not say whether *K*<sub>best</sub> is the true
+  model (step 01 records that for the simulations).
+- Replicates are simulated from the BIC-selected model. Power is also computed
+  under AIC and AICc, but it describes the selected model only where those
+  criteria select the same *K* as BIC.
+- +T: kpower takes its candidate trees from equal-sized windows of the
+  alignment, so it finds tree classes that occupy contiguous blocks of sites,
+  which is how the +T (and +H) alignments here were simulated.
 
-1. **`concatenate_alignments()` dropped taxon names** -- `paste0()` on
-   named vectors drops names; fixed with subassignment (`result[] <-`).
-2. **`assess_mast_power()` missed `mclapply` errors** -- `mclapply`
-   returns `try-error` objects, not `error`; fixed to check both classes
-   and degrade gracefully.
+## Raw results
 
-Both bugs only affected the MAST bootstrap phase (Phase 2). MAST
-empirical fits (Phase 1) and all +R/+H results were unaffected.
+Zenodo: *DOI to be added on deposition.*
 
-## Repository structure
+| archive | contents | unpacked |
+|---|---|---|
+| `simulation_<scenario>.tar.gz` (12) | per replicate: the simulated alignment, `sim_params.txt`, the true class trees, `survey_result.rds` and the trees of the fits to the simulated alignment | 5.5 GB |
+| `simulation_reps11-100_code_logs_as_run.tar.gz` | scripts, job lists and logs of replicates 11–100 exactly as run on the cluster | 21 MB packed |
+| `empirical_results.tar.gz` | the four empirical surveys with their IQ-TREE working files | 1.4 GB |
 
-```
-kpower_tests/
-  README.md                     # This file
-  TESTS_BRIEF.md                # Simulation-based validation details
-  FILOVIRUS_ANALYSIS.md         # Empirical analysis details
+`zenodo/unpack.sh` puts them in `simulation/results/` and
+`empirical/run/results/`.
 
-  ## Simulation-based validation (01-10)
-  00_plot_theme.R               # Shared ggplot theme
-  01_simulate_test_data.R       # Simulate all +R, +H, +T alignments
-  02_run_kpower_tests.R         # Run kpower_survey on each, write summary
-  03_plot_power.R               # Recovery heatmaps (AIC/AICc/BIC) + power plots
-  04_selection_plot.R           # Per-bootstrap family-selection plots
-  05_calibration.R              # Calibration of kpower's power estimate
-  06_tree_accuracy.R            # IQ-TREE recovery of the true tree vs length
-  07_kpower_chosen_length.R     # Chosen model's tree length vs truth
-  08_kpower_chosen_topology.R   # Chosen model's topology vs truth (RF)
-  09_tree_metrics.R             # Stemminess & root-to-tip CoV across K
-  10_ic_profiles.R              # IC-through-K overlays (AIC/AICc/BIC)
+## Citation
 
-  ## Empirical filovirus analysis
-  filovirus_01_prep_alignment.R   # Download, filter, and align filoviruses
-  filovirus_01b_gblocks_filter.R  # Remove gappy regions with Gblocks
-  filovirus_02_kpower_survey.R    # Run kpower_survey (B=100) on each genus
-
-  alignments/                   # Alignment data (not tracked in git)
-    test_tree.nwk
-    <scenario>/sim.phy          # Test suite alignments
-    filovirus/
-      ncbi_virus_filoviridae.fasta  # Input NCBI data (16 MB)
-      ebola_*.fasta                 # Intermediate steps
-      marburg_*.fasta
-
-  results/                      # Survey output (not tracked in git)
-    summary.csv                 # Test suite summary
-    correct_by_ic.csv           # cache: recovery under each IC (from 03)
-    tree_metrics.csv            # cache: tree-shape metrics (from 09)
-    ic_tables.csv               # cache: pooled IC-vs-K tables (from 10)
-    <scenario>/survey_result.rds
-    filovirus/
-      survey_summary.txt        # Human-readable summary
-      bic_profiles.csv          # All empirical IC scores
-      family_comparison.csv     # K_best + power table
-      bic_support.pdf           # Cross-family BIC profile plot
-      *_ic_profile_*.pdf        # Per-family bootstrap figures
-      *_survey.rds              # Full kpower_survey results
-      *_B100_K*.rds             # Per-family checkpoints
-```
-
-## References
-
-- Crotty, S.M., et al. (2020). GHOST: Recovering Historical Signal
-  from Heterotachously Evolved Sequence Alignments. *Systematic
-  Biology*, 69(2), 249-264.
-- Duchene, D.A., Duchene, S., & Ho, S.Y.W. (2017). New Statistical
-  Criteria Detect Phylogenetic Bias Caused by Compositional
-  Heterogeneity. *Systematic Biology*, 66(5), 769-785.
-- Susko, E., Leigh, J.W., & Doron-Faigenboim, A. (2023). Comparing
-  the fit of complex models of sequence evolution: Cross-validation
-  and the discrete Kolmogorov-Smirnov test. *Molecular Biology and
-  Evolution*, 40(1), msac239.
-- Woodhams, M.D., et al. (2024). MAST: Mixture Across Sites and Trees.
-  *Systematic Biology*, 73(2), 375-391.
+*To be added.* kpower: <https://github.com/duchene/kpower>.
