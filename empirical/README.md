@@ -78,7 +78,8 @@ skipped on a rerun. The jobs took between 20 minutes (Marburg +R) and 18 hours
 | `run_all.sh`, `slurm_array.sh` | run all jobs on one node, or as a Slurm array |
 | `merge.R` | combines the families of each data set: `results/<dataset>_survey.rds`, `results/comparison_all.csv` |
 
-The complete output (1.4 GB) is in the Zenodo deposit.
+The complete output (1.4 GB) is kept with the raw results (see "Raw results"
+in the main README).
 [collect_results.sh](collect_results.sh) copies the part the figures and tables
 need into [../data/empirical/](../data/empirical/).
 

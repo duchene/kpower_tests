@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Build the archives of raw results that are deposited on Zenodo (README.md,
-# "Raw results"). Only needed by the authors; readers use unpack.sh.
+# Build the archives of raw results (README.md, "Raw results"); unpack.sh puts
+# them back. The simulated alignments alone are packed for the repository by
+# simulation/pack_alignments.py.
 #
 #   zenodo/pack.sh [output dir]        (default: zenodo/archives/, not tracked)
 #   SCRUB_NAME=<user> zenodo/pack.sh   also replace that user name, which the

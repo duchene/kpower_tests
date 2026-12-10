@@ -42,13 +42,14 @@ Details: [empirical/README.md](empirical/README.md).
 | [simulation/](simulation/) | how the alignments were simulated and the 7,200 surveys run |
 | [empirical/](empirical/) | alignment preparation, the four surveys, gene annotation |
 | [analysis/](analysis/) | numbered scripts: raw results → `data/` → `figures/` and `tables/` |
-| [data/](data/) | the small tables and survey objects every figure and table is made from |
+| [data/](data/) | the small tables and survey objects every figure and table is made from, and the simulated alignments |
 | [figures/](figures/) | the figures (PDF and PNG) |
 | [tables/](tables/) | the tables (CSV) |
 | [zenodo/](zenodo/) | scripts that pack and unpack the raw results |
 
-The raw output of the surveys is too large for git and is archived on Zenodo
-(see [Raw results](#raw-results)). Everything in `data/` is derived from it by
+The simulated alignments are in `data/simulation/alignments/`. The rest of the
+raw output of the surveys is too large for git (see
+[Raw results](#raw-results)); everything else in `data/` is derived from it by
 the scripts here.
 
 ## Figures and tables
@@ -103,8 +104,12 @@ show as changed in git only because they embed their creation date.
 
 ### 2. The derived tables from the raw results (about an hour)
 
+This step needs the raw results, which are not in this repository (see
+[Raw results](#raw-results)). It is given so that the origin of every file in
+`data/` can be followed.
+
 ```bash
-zenodo/unpack.sh <folder with the downloaded archives>
+zenodo/unpack.sh <folder with the raw-result archives>
 analysis/run_all.sh extract          # steps 01-03, then the figures and tables
 empirical/collect_results.sh         # refreshes data/empirical/
 ```
@@ -150,6 +155,18 @@ Common columns: `scenario` (`<family>_K<K>_<sep|close>_L<length>`), `rep`
 | `rf_dist.csv` | `rf`: RF distance of the *K* = 1 tree (+R, +H) or of the top-weighted MAST tree to its nearest true class tree (+T); `rf_sel`: RF distance of the tree from the BIC-selected fit (+R, +H); `tl_ratio`: estimated / true tree length. Maximum RF is 34. |
 | `max_power.csv` | `chosen_type`, `K_best`: the model kpower selected; `power`: its power under BIC; `max_power`: power = 1 |
 | `power_vs_evidence.csv` | as `max_power.csv`, plus `dBIC` (support for the last class added), `runnerup_K` and `dBIC_runnerup` (BIC of the second-best *K* minus BIC of *K*<sub>best</sub>) |
+
+`data/simulation/alignments/<scenario>.tar.gz` — the simulated alignments, one
+archive per scenario (113 MB in all). Each holds
+`<scenario>_L<length>/rep_NN/` with `sim.phy` (the alignment), `sim_params.txt`
+(its parameters and seeds) and, for +H and +T, `class_<k>_tree.nwk` (the true
+class trees). 7,080 of the 7,200 alignments are there (see
+[simulation/README.md](simulation/README.md#results)). To unpack them all:
+
+```bash
+mkdir -p alignments
+for f in data/simulation/alignments/*.tar.gz; do tar -xzf "$f" -C alignments; done
+```
 
 `data/empirical/`
 
@@ -201,7 +218,11 @@ were mapped with MAFFT 7.526.
 
 ## Raw results
 
-Zenodo: *DOI to be added on deposition.*
+The simulated alignments are in this repository
+(`data/simulation/alignments/`). The rest of the raw output is too large for
+git (3.8 GB packed) and is kept by the authors; only step 2 of
+[Reproducing](#reproducing) needs it. `zenodo/pack.sh` packs it into these
+archives:
 
 | archive | contents | unpacked |
 |---|---|---|

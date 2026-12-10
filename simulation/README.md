@@ -54,6 +54,7 @@ IQ-TREE 3.1.4 ([run_unit.R](run_unit.R), settings in [config.R](config.R)).
 | `run_unit.R` | simulates one alignment and runs the survey on it |
 | `jobs.R` | lists the replicates still to run |
 | `merge.R` | collects the per-replicate summaries into `results/summary.csv` and checks completeness |
+| `pack_alignments.py` | packs the simulated alignments of `results/` into `data/simulation/alignments/` |
 | `task.sh`, `submit.sh`, `merge.sbatch`, `env_genomedk.sh` | Slurm wrappers as used on the GenomeDK cluster; the paths and partitions in them are specific to that system |
 
 One replicate on any machine with R, kpower and IQ-TREE 3.1.4 (`iqtree3` on the
@@ -70,8 +71,9 @@ writes `sim.phy`, `sim_params.txt`, the class trees, `survey_result.rds` and
 
 The study grew in stages, and the scripts here are the final, cleaned form of
 the code that ran the last and largest stage (replicates 11–100). The scripts,
-job lists and logs of that stage exactly as run are in the Zenodo deposit
-(`simulation_reps11-100_code_logs_as_run.tar.gz`).
+job lists and logs of that stage exactly as run are kept with the raw results
+(`simulation_reps11-100_code_logs_as_run.tar.gz`; see "Raw results" in the main
+README).
 
 | replicates | lengths | alignments simulated with |
 |---|---|---|
@@ -101,12 +103,14 @@ alignments themselves can differ slightly from the ones analysed: on a second
 machine with IQ-TREE 3.1.4, a +R alignment came out identical, while +H and +T
 alignments differed from the cluster's at 4 of 20,000 to 190 of 2,000
 characters, although the class trees were byte-identical. We did not track down
-the cause. Use the deposited alignments, not regenerated ones, to repeat an
-analysis.
+the cause. Use the alignments in
+[../data/simulation/alignments/](../data/simulation/alignments/), not
+regenerated ones, to repeat an analysis.
 
 ## Results
 
-`results/<scenario>_L<length>/rep_NN/` (from Zenodo, via `zenodo/unpack.sh`):
+`results/<scenario>_L<length>/rep_NN/` (the raw results; see "Raw results" in
+the main README):
 
 | file | contents |
 |---|---|
@@ -117,14 +121,19 @@ analysis.
 | `survey_runs/` | tree files of the fits to the simulated alignment, the MAST candidate trees and tree sets |
 | `summary_row.csv` | this replicate's row of `summary.csv` (replicates 11–100 and the 9,000-site replicates 1–10) |
 
-The deposit holds the alignment that was analysed for 7,080 of the 7,200
+The first three files of every replicate are in this repository, in
+[../data/simulation/alignments/](../data/simulation/alignments/): one archive
+per scenario, written by [pack_alignments.py](pack_alignments.py) and
+unpacking to `<scenario>_L<length>/rep_NN/`.
+
+The archives hold the alignment that was analysed for 7,080 of the 7,200
 replicates. Each was checked against its survey: refitting GTR to the alignment
 on the stored *K* = 1 tree gives the log-likelihood recorded in
 `survey_result.rds` to within 0.26 units (median difference 0.001). The 120
-alignments of replicates 1–10 at 9,000 sites are missing from the deposit;
-their parameters and class trees are there.
+alignments of replicates 1–10 at 9,000 sites are missing; their parameters and
+class trees are there.
 
-Paths recorded inside the result files had the cluster user name replaced by
+Paths recorded inside these files had the cluster user name replaced by
 `anonymous`.
 
 Ten of the 6,480 replicates 11–100 failed on the first attempt and were run

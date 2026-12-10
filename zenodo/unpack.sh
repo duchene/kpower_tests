@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Put the raw results downloaded from Zenodo where the scripts expect them.
+# Put the archives of raw results (zenodo/pack.sh) where the scripts expect
+# them.
 #
-#   zenodo/unpack.sh <folder with the downloaded archives>
+#   zenodo/unpack.sh <folder with the archives>
 #
 #   simulation_<scenario>.tar.gz  ->  simulation/results/<scenario>_L<length>/rep_NN/
 #                                     (the as-run code archive is left as it is)
@@ -9,9 +10,9 @@
 #
 # About 5.5 GB (simulation) and 1.4 GB (empirical) once unpacked. Set
 # KPOWER_SIM_RESULTS to unpack the simulation results somewhere else, and keep
-# it set when running analysis/01-03. Either part can be downloaded on its own.
+# it set when running analysis/01-03. Either part can be unpacked on its own.
 set -euo pipefail
-[ $# -eq 1 ] || { echo "usage: zenodo/unpack.sh <folder with the downloaded archives>"; exit 1; }
+[ $# -eq 1 ] || { echo "usage: zenodo/unpack.sh <folder with the archives>"; exit 1; }
 SRC=$(cd "$1" && pwd)
 cd "$(dirname "$0")/.."
 
